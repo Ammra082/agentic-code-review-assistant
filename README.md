@@ -1,25 +1,47 @@
 # 🤖 Agentic Code Review & Documentation Assistant
 
-> An AI-powered code review system that clones your GitHub repository, analyzes Python source code, generates Google-style docstrings, detects bugs, improves READMEs, and opens a **real Pull Request** — all automatically.
+> An AI-powered, full-stack code review platform. Paste any public **or private** GitHub repository URL, and an autonomous LangGraph agent clones it, analyzes the Python source code, generates Google-style docstrings, detects bugs, improves READMEs, streams real-time progress to the UI via WebSocket, and opens a **real Pull Request** — all automatically.
 
 [![Python](https://img.shields.io/badge/Python-3.11+-blue?logo=python)](https://python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.111-green?logo=fastapi)](https://fastapi.tiangolo.com)
 [![Next.js](https://img.shields.io/badge/Next.js-14-black?logo=nextdotjs)](https://nextjs.org)
 [![LangGraph](https://img.shields.io/badge/LangGraph-0.2-purple)](https://langchain-ai.github.io/langgraph)
 [![Groq](https://img.shields.io/badge/LLM-Groq%20Llama%203.3%2070B-orange)](https://groq.com)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker)](https://docker.com)
+[![NextAuth](https://img.shields.io/badge/Auth-NextAuth.js-black?logo=github)](https://next-auth.js.org)
 
 ---
 
-## 🎯 What It Does
+## ✨ Features
 
-1. **Paste a GitHub URL** → the agent clones the repo locally
-2. **AST Analysis** → extracts every function, method, and class with full metadata
-3. **Docstring Generation** → generates Google-style docstrings for undocumented functions via Groq LLM
-4. **Bug Detection** → rule-based scanner flags: bare excepts, mutable defaults, hardcoded secrets, swallowed exceptions, debug prints, and more
-5. **LLM Explanation** → each finding gets a plain-English explanation and fix suggestion
-6. **README Improvement** → weak or missing READMEs are improved by the LLM
-7. **Verification** → every patched file is re-parsed with `ast.parse` before committing
-8. **PR Creation** → commits to a new branch `codex/review-<id>`, pushes, opens a real GitHub PR
+| Feature | Description |
+|---|---|
+| 🔐 **GitHub OAuth Login** | Sign in with GitHub via NextAuth.js — enables private repo analysis |
+| 🤖 **LangGraph Agent Pipeline** | 12-node autonomous state machine orchestrates the entire review |
+| 📝 **Docstring Generation** | Google-style docstrings generated for every undocumented function |
+| 🐛 **Bug Detection** | Rule-based scanner finds bare excepts, mutable defaults, hardcoded secrets & more |
+| 🧠 **LLM Explanations** | Each bug gets a plain-English explanation and fix suggestion via Groq Llama 3.3 70B |
+| 📖 **README Improvement** | AI scores and rewrites weak READMEs automatically |
+| ✅ **Syntax Verification** | Every patched file is re-parsed with `ast.parse` before committing |
+| 🔀 **Real GitHub PR** | Commits to a new branch and opens a real Pull Request on the target repo |
+| ⚡ **Live Terminal Logs** | WebSocket streams real-time pipeline logs to the UI as they happen |
+| 📊 **Side-by-Side Diffs** | Visual diff viewer shows exactly what changed in README improvements |
+| 🐳 **Docker Compose** | One-command deployment: `docker compose up` |
+
+---
+
+## 🎯 How It Works
+
+1. **Sign in with GitHub** → OAuth grants access to public & private repositories
+2. **Paste any GitHub URL** → the agent clones the repo using your session token
+3. **AST Analysis** → extracts every function, method, and class with full metadata
+4. **Docstring Generation** → Groq LLM writes Google-style docstrings for undocumented functions
+5. **Bug Detection** → 10+ rule-based checks flag common Python anti-patterns
+6. **LLM Explanation** → each finding gets a severity rating, explanation, and suggested fix
+7. **README Scoring** → LLM scores the README; rewrites it if score < 70
+8. **Syntax Verification** → every changed file is validated with `ast.parse`
+9. **Git Push + PR** → commits changes to `codex/review-<id>` branch, opens a real GitHub PR
+10. **Live UI** → WebSocket streams every log line to the browser terminal in real time
 
 ---
 
@@ -27,33 +49,34 @@
 
 ```mermaid
 graph TD
-    User([User]) -->|OAuth Login| Frontend[Next.js Frontend]
-    Frontend -->|Submit Repo URL| API[FastAPI Backend]
+    User([User]) -->|GitHub OAuth| Frontend[Next.js 14 Frontend]
+    Frontend -->|Submit Repo URL + Bearer Token| API[FastAPI Backend]
     
     subgraph "Backend Engine"
-        API -->|WebSocket| Frontend
+        API -->|WebSocket Logs| Frontend
         API --> DB[(SQLite Database)]
         API -->|Trigger Pipeline| Graph[LangGraph Agent]
         
-        subgraph "LangGraph State Machine"
+        subgraph "LangGraph State Machine — 12 Nodes"
             Graph --> N1[1. Ingest & Clone]
-            N1 --> N2[2. AST Parser]
-            N2 --> N3[3. Plan Docstrings]
-            N3 --> N4[4. Generate Docstrings]
-            N4 --> N5[5. Apply Patches]
-            N5 --> N6[6. Rule Scanner]
-            N6 --> N7[7. Explain Bugs]
-            N7 --> N8[8. Improve README]
-            N8 --> N9[9. Syntax Verification]
-            N9 --> N10[10. Git Commit & Push]
-            N10 --> N11[11. Open GitHub PR]
+            N1 --> N2[2. Filter Files]
+            N2 --> N3[3. AST Parser]
+            N3 --> N4[4. Plan Docstrings]
+            N4 --> N5[5. Generate Docstrings]
+            N5 --> N6[6. Apply Patches]
+            N6 --> N7[7. Rule Scanner]
+            N7 --> N8[8. Explain Bugs]
+            N8 --> N9[9. Improve README]
+            N9 --> N10[10. Syntax Verification]
+            N10 --> N11[11. Git Commit & Push]
+            N11 --> N12[12. Open GitHub PR]
         end
         
-        Graph -->|API Calls| Groq[Groq Llama 3 70B]
+        Graph -->|LLM Calls| Groq[Groq Llama 3.3 70B]
     end
     
-    N1 -->|Clone| GH[GitHub]
-    N11 -->|Create PR| GH
+    N1 -->|Clone via OAuth Token| GH[GitHub]
+    N12 -->|Create PR| GH
 ```
 
 ---
@@ -64,97 +87,121 @@ graph TD
 agentic-code-review-assistant/
 ├── backend/
 │   └── app/
-│       ├── main.py              # FastAPI entrypoint
+│       ├── main.py                  # FastAPI entrypoint + lifespan
 │       ├── api/
-│       │   ├── routes.py        # REST endpoints
-│       │   └── schemas.py       # Pydantic schemas
+│       │   ├── routes.py            # REST endpoints + OAuth token forwarding
+│       │   ├── schemas.py           # Pydantic request/response schemas
+│       │   └── websockets.py        # WebSocket log streaming
 │       ├── agent/
-│       │   ├── graph.py         # LangGraph pipeline (12 nodes)
-│       │   ├── state.py         # TypedDict state
-│       │   └── nodes/           # 12 pipeline nodes
-│       ├── services/            # GitHub, Git, LLM, Verification
-│       ├── db/                  # SQLAlchemy models + CRUD
-│       ├── parsers/             # Python AST + file filters
-│       ├── utils/               # Config, logging, text utils
-│       └── benchmark/           # Seeded repo + benchmark runner
+│       │   ├── graph.py             # LangGraph pipeline (12 nodes)
+│       │   ├── state.py             # TypedDict shared state
+│       │   └── nodes/               # One file per pipeline node
+│       ├── services/
+│       │   ├── github_service.py    # PyGitHub — repo info, PR creation
+│       │   ├── git_service.py       # GitPython — clone, branch, commit, push
+│       │   └── llm_service.py       # Groq API wrapper
+│       ├── db/                      # SQLAlchemy models + CRUD + migrations
+│       ├── parsers/                 # Python AST parser + file classifier
+│       └── utils/                   # Config, logging, text utils
 ├── frontend/
-│   ├── app/                     # Next.js 14 App Router pages
-│   ├── components/              # React components
-│   └── lib/                     # API client, types, utils
-├── workspace/
-│   └── temp_repos/             # Cloned repos (git-ignored)
-├── .env.example
-├── Dockerfile                  # Backend
-├── frontend/Dockerfile         # Frontend
-├── docker-compose.yml
+│   ├── app/
+│   │   ├── page.tsx                 # Landing page + repo input
+│   │   ├── review/[jobId]/page.tsx  # Live review progress + results
+│   │   └── api/auth/[...nextauth]/  # NextAuth GitHub OAuth route
+│   ├── components/
+│   │   ├── Navbar.tsx               # GitHub login/logout UI
+│   │   ├── RepoInput.tsx            # URL input with OAuth token passthrough
+│   │   ├── ProgressTracker.tsx      # Pipeline stage progress sidebar
+│   │   ├── TerminalLogs.tsx         # Live WebSocket log terminal
+│   │   ├── FindingsTabs.tsx         # Bugs, docs, README, verification tabs
+│   │   ├── CodeDiffViewer.tsx       # Side-by-side diff viewer
+│   │   └── ResultCards.tsx          # Summary stat cards
+│   ├── lib/
+│   │   ├── api.ts                   # Typed API client with auth header
+│   │   ├── auth.ts                  # NextAuth config
+│   │   └── types.ts                 # Shared TypeScript types
+│   └── types/
+│       └── next-auth.d.ts           # Session type augmentation
+├── Dockerfile                        # Backend Docker image
+├── frontend/Dockerfile               # Frontend Docker image (standalone)
+├── docker-compose.yml                # Full stack orchestration
+├── .env.example                      # Backend env template
+├── frontend/.env.example             # Frontend env template
 └── requirements.txt
 ```
 
 ---
 
-## ⚙️ Setup & Installation
+## 🚀 Quick Start
 
-### Prerequisites
-
-- Python 3.11+
-- Git
-- Node.js 20+ (for frontend)
-- A GitHub Personal Access Token with `repo` scope
-- A Groq API key (free at [console.groq.com](https://console.groq.com))
-
-### 1. Clone & Configure
+### Option A — Docker (Recommended, One Command)
 
 ```bash
-git clone <this-repo>
+git clone https://github.com/Ammra082/agentic-code-review-assistant.git
 cd agentic-code-review-assistant
 
+# Configure environment
 cp .env.example .env
-# Edit .env and fill in your credentials
-```
+cp frontend/.env.example frontend/.env.local
+# Edit both files with your credentials (see Environment Variables below)
 
-### 2. Backend Setup
+# Start everything
+docker compose up --build
 
-```bash
-# Install Python dependencies
-pip install -r requirements.txt
-
-# Run the backend
-cd backend
-PYTHONPATH=. python -m uvicorn app.main:app --reload --port 8000
-```
-
-### 3. Frontend Setup
-
-```bash
-cd frontend
-npm install
-npm run dev
 # Open http://localhost:3000
 ```
 
-### 4. Docker (All-in-One)
+### Option B — Local Development
 
+**Backend:**
 ```bash
-docker-compose up --build
-# Frontend: http://localhost:3000
-# Backend API: http://localhost:8000
-# API Docs: http://localhost:8000/docs
+pip install -r requirements.txt
+cp .env.example .env
+# Edit .env with your credentials
+
+cd backend
+python -m uvicorn app.main:app --reload --reload-dir app
+```
+
+**Frontend:**
+```bash
+cd frontend
+npm install
+cp .env.example .env.local
+# Edit .env.local with your credentials
+
+npm run dev
+# Open http://localhost:3000
 ```
 
 ---
 
 ## 🔑 Environment Variables
 
+### Backend (`.env`)
+
 | Variable | Description | Required |
 |---|---|---|
-| `GITHUB_TOKEN` | GitHub PAT with `repo` scope | ✅ |
-| `GITHUB_USERNAME` | GitHub username | ✅ |
-| `GROQ_API_KEY` | Groq API key | ✅ |
-| `GROQ_MODEL` | Groq model (default: `llama-3.3-70b-versatile`) | ✅ |
-| `CORS_ORIGINS` | Frontend origin for CORS | ✅ |
-| `DATABASE_URL` | SQLite DB path | ✅ |
-| `MAX_FILE_SIZE_KB` | Skip files larger than this | Optional |
-| `MAX_FUNCTIONS_PER_JOB` | Limit LLM calls per job | Optional |
+| `GITHUB_TOKEN` | GitHub PAT with `repo` scope (for bot commits/PRs) | ✅ |
+| `GITHUB_USERNAME` | Your GitHub username | ✅ |
+| `GROQ_API_KEY` | Groq API key — free at [console.groq.com](https://console.groq.com) | ✅ |
+| `GROQ_MODEL` | Model ID (default: `llama-3.3-70b-versatile`) | ✅ |
+| `DATABASE_URL` | SQLite path (default: `sqlite:///./data/jobs.db`) | ✅ |
+| `MAX_FILE_SIZE_KB` | Skip files larger than this (default: `500`) | Optional |
+| `MAX_FUNCTIONS_PER_JOB` | Limit LLM calls per job (default: `100`) | Optional |
+
+### Frontend (`frontend/.env.local`)
+
+| Variable | Description | Required |
+|---|---|---|
+| `NEXT_PUBLIC_API_URL` | Backend URL (default: `http://localhost:8000`) | ✅ |
+| `GITHUB_ID` | GitHub OAuth App Client ID | ✅ |
+| `GITHUB_SECRET` | GitHub OAuth App Client Secret | ✅ |
+| `NEXTAUTH_URL` | Your frontend URL | ✅ |
+| `NEXTAUTH_SECRET` | Random secret (`openssl rand -base64 32`) | ✅ |
+
+> **Create a GitHub OAuth App** at [github.com/settings/developers](https://github.com/settings/developers)
+> Set callback URL to: `http://localhost:3000/api/auth/callback/github`
 
 ---
 
@@ -165,72 +212,31 @@ docker-compose up --build
 | `GET` | `/health` | Health check |
 | `POST` | `/review` | Submit a repo URL → returns `job_id` |
 | `GET` | `/review/{job_id}/status` | Poll pipeline progress |
-| `GET` | `/review/{job_id}/results` | Full results: docstrings, bugs, PR |
-
-### Example
+| `GET` | `/review/{job_id}/results` | Full results: docstrings, bugs, PR link |
+| `WS` | `/review/{job_id}/logs` | WebSocket stream of live log output |
 
 ```bash
-# Submit a review
+# Submit a review (public repo)
 curl -X POST http://localhost:8000/review \
   -H "Content-Type: application/json" \
   -d '{"repo_url": "https://github.com/psf/requests"}'
 
-# Poll status
-curl http://localhost:8000/review/<job_id>/status
-
-# Get results
-curl http://localhost:8000/review/<job_id>/results
+# Submit with OAuth token (private repo)
+curl -X POST http://localhost:8000/review \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <github_oauth_token>" \
+  -d '{"repo_url": "https://github.com/you/private-repo"}'
 ```
 
 ---
 
-## 🧬 Pipeline Architecture
+## 🛡️ Safety & Quality
 
-```
-ingest_repo → filter_files → ast_analysis → docstring_plan →
-docstring_patch → bug_scan_rules → bug_explain_llm →
-readme_improve → verify_changes → git_commit_push →
-create_pr → assemble_report
-```
-
-Each node updates job status in SQLite and the frontend polls every 2.5s.
-
----
-
-## 🛡️ Safety Features
-
-- **Never touches**: `node_modules`, `venv`, `.git`, lockfiles, binary files, migrations
-- **Parse validation**: every patched file is re-parsed with `ast.parse` before commit
-- **Skip on ambiguity**: if a patch might corrupt code, it's skipped, not applied
-- **Conservative bug detection**: only flags defensible, rule-confirmed issues
-- **No secret leakage**: tokens are never logged
-
----
-
-## 📊 Benchmark Mode
-
-Test the system against a seeded repository with known issues:
-
-```bash
-cd backend
-PYTHONPATH=. python -m app.benchmark.benchmark_runner \
-  --repo-url https://github.com/encode/httpx
-```
-
-Outputs:
-- Docstring coverage before/after
-- Bug detection rate (precision + recall)
-- Total processing time
-- PR URL
-
----
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feature/my-feature`
-3. Commit changes: `git commit -m 'feat: add my feature'`
-4. Push and open a PR
+- **Never touches**: `node_modules`, `venv`, `.git`, lockfiles, binaries, migrations
+- **Syntax validation**: every patched file re-parsed with `ast.parse` before commit
+- **Conservative patching**: if a patch might corrupt code, it's skipped
+- **No secret leakage**: OAuth tokens are never logged or persisted to DB
+- **WebSocket isolation**: logs are per-job, never cross-contaminated
 
 ---
 
