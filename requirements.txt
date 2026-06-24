@@ -1,0 +1,33 @@
+# Core FastAPI & Server
+fastapi>=0.111.0
+uvicorn[standard]>=0.30.1
+python-multipart>=0.0.9
+python-dotenv>=1.0.1
+
+# LangGraph & LangChain (latest compatible)
+langgraph>=0.2.0
+langchain-core>=0.2.0
+langchain-groq>=0.1.6
+langchain>=0.2.0
+
+# GitHub Integration
+PyGithub>=2.3.0
+gitpython>=3.1.43
+
+# Database
+SQLAlchemy>=2.0.31
+aiosqlite>=0.20.0
+
+# HTTP & Async
+httpx>=0.27.0
+aiofiles>=24.1.0
+
+# Pydantic v2
+pydantic>=2.8.2
+pydantic-settings>=2.3.4
+
+# Utilities
+tenacity>=8.4.2
+rich>=13.7.1
+structlog>=24.2.0
+python-slugify>=8.0.4
